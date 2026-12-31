@@ -18,6 +18,11 @@ def save(n, cols, rows):
     with open(P(n), 'w', encoding='utf-8', newline='') as f:
         w = csv.DictWriter(f, cols, lineterminator='\n'); w.writeheader(); w.writerows(rows)
 
+def connected(news, auctions):
+    """RSS 裡有沒有已經存過的公債新聞稿；有才代表中間沒有漏。早年的資料沒有連結，略過。"""
+    old = {m[0] for r in auctions if (m := re.search(r'cp-302-\d+-', r['url']))}
+    return any((m := re.search(r'cp-302-\d+-', h)) and m[0] in old for h, _ in news)
+
 def main():
     today = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=8)).date().isoformat(); bad = []
     def step(name, fn):
@@ -28,9 +33,8 @@ def main():
     def lists():
         """優先用官方 RSS（一次請求）；RSS 沒有接到舊資料時才看清單頁。"""
         news.extend(cbc.rss(cbc.get('/tw/rss-302-1.xml')))
-        have = {r['url'] for r in auctions}; key = lambda u: re.search(r'cp-302-\d+', u)[0]
-        old = {key(u) for u in have}; n = len(news)
-        if not any(key(h) in old for h, t in news if 'cp-302-' in h):
+        n = len(news)
+        if not connected(news, auctions):
             seen = {h for h, _ in news}
             news.extend(x for x in cbc.links(cbc.get('/tw/lp-302-1-1-60.html'), 302) if x[0] not in seen)
         if len(news) < 10: raise ValueError(f'新聞稿只有 {len(news)} 則')
