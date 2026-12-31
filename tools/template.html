@@ -41,6 +41,7 @@ th,td{padding:7px 10px;text-align:right;border-bottom:1px solid var(--line);whit
 <section class="card"><h2>每次標售</h2><div class="sub" id="tsub"></div><div class="scroll list" tabindex="0" id="tab"></div></section>
 <section class="card"><h2>NCD 得標利率</h2><div class="sub">單位：%，加權平均，依發行日。沒有標售的期間斷開</div><div class="lg"><span><i class="sw" style="background:var(--k0)"></i>364 天期</span><span><i class="sw" style="background:var(--k1)"></i>2 年期</span></div><div id="c5"></div><details><summary>看表格（最近 24 次）</summary><div class="scroll" id="ntab"></div></details></section>
 <details class="card"><summary>算法與注意事項</summary><ul>
+<li>2021-05 以後取自逐篇新聞稿；更早的取自央行開放資料「<a href="https://data.gov.tw/dataset/9466">中央公債得標行業分析表</a>」與「中央公債標售概況表」，標售日用新聞稿發布日。有少數查不到標售日，改用發行日並註記。2005、2006 年沒有得標比重。</li>
 <li>資料出處：中央銀行新聞稿、定期存單標售利率表與電子公布欄，依<a href="https://data.gov.tw/license">政府資料開放授權條款第 1 版</a>使用。</li>
 <li>NCD 利差（bp）＝公債最高得標利率 − 標售日當天或之前最近一次 NCD 加權平均得標利率。</li>
 <li>NCD 有開標日就用開標日配對；查不到開標日的用發行日。前後超過 100 天沒有 NCD 標售就不算。</li>
@@ -74,7 +75,7 @@ const col=(x,w,y1,y0,fill)=>{const up=y1<=y0,h=Math.max(1,Math.abs(y0-y1)),r=Mat
 const F={fill:'var(--k0)'},HOL={fill:'transparent',stroke:'var(--k0)','stroke-width':1.5};
 const cls=(d,good)=>Math.abs(d)<1e-9?'':d>0===good?'up':'dn';
 function draw(){
-  press($('tenor'),TEN.map(t=>[t,`${t} 年`]),S.t,v=>S.t=v);press($('span'),[[3,'近 3 年'],[5,'近 5 年'],[99,'全部']],S.y,v=>S.y=v);
+  press($('tenor'),TEN.map(t=>[t,`${t} 年`]),S.t,v=>S.t=v);press($('span'),[[3,'近 3 年'],[5,'近 5 年'],[10,'近 10 年'],[99,'全部']],S.y,v=>S.y=v);
   const from=S.y===99?'0':`${+D.checked.slice(0,4)-S.y}${D.checked.slice(4)}`,all=D.auctions.filter(a=>a.t===S.t),A=all.filter(a=>a.auction_date>=from),z=all.at(-1),q=all.at(-2),k=S.t===2?'s2':'s1',kn=S.t===2?'2 年期':'364 天期';
   const pv=(d,n,u,good)=>q&&d!=null?el('span',{class:cls(+d.toFixed(n),good)},`比前次 ${sg(d,n)}${u}`):'';
   const tile=(a,b,...c)=>el('div',{},el('div',{class:'sub'},a),el('b',{},b),el('div',{class:'sub'},...c));
@@ -94,7 +95,7 @@ function draw(){
   bars($('c4'),A.filter(a=>a.mix[0]!=null),250,0,100,0,(g,a,x,w,y)=>{let b=0;a.mix.forEach((v,i)=>{if(v>0){const t=y(b+v),h=Math.max(.8,y(b)-t-(b?2:0));g.append(sv('rect',{x:x-w/2,y:t,width:w,height:h,fill:`var(--k${i})`}));b+=v}})},a=>a.mix.map((v,i)=>[MIX[i],fx(v,2)+'%']));
   $('tsub').textContent=`${S.t} 年期 ${A.length} 次。點日期看央行新聞稿`;
   const H=['標售日','債券','發行 億','最高 %','平均 %','最低 %','倍數','364天利差 bp','2年利差 bp',...MIX.map(m=>m+' %'),'註記'];
-  $('tab').replaceChildren(el('table',{},el('thead',{},el('tr',{},...H.map((h,i)=>el('th',i<2||i===H.length-1?{class:'l'}:{},h)))),el('tbody',{},...[...A].reverse().map(a=>el('tr',{},el('td',{class:'l'},el('a',{href:a.url},a.auction_date)),el('td',{class:'l'},nm(a)),...[fx(a.offer,0),fx(a.high,3),fx(a.avg,3),fx(a.low,3),fx(a.cover,2),fx(a.s1?.[0],1),fx(a.s2?.[0],1),...a.mix.map(v=>fx(v,2))].map(x=>el('td',{},x)),el('td',{class:'l'},short(a)?`沒標滿，得標 ${fx(a.award,1)} 億`:''))))));
+  $('tab').replaceChildren(el('table',{},el('thead',{},el('tr',{},...H.map((h,i)=>el('th',i<2||i===H.length-1?{class:'l'}:{},h)))),el('tbody',{},...[...A].reverse().map(a=>el('tr',{},el('td',{class:'l'},a.url?el('a',{href:a.url},a.auction_date):a.auction_date),el('td',{class:'l'},nm(a)),...[fx(a.offer,0),fx(a.high,3),fx(a.avg,3),fx(a.low,3),fx(a.cover,2),fx(a.s1?.[0],1),fx(a.s2?.[0],1),...a.mix.map(v=>fx(v,2))].map(x=>el('td',{},x)),el('td',{class:'l'},[short(a)?`沒標滿，得標 ${fx(a.award,1)} 億`:'',a.date_note?'日期是發行日':''].filter(Boolean).join('、')))))));
   ncd(from)}
 function ncd(from){const box=$('c5'),W=['364天','2年'].map(k=>D.ncd[k].filter(r=>r[0]>=from)),V=W.flat().map(r=>r[1]);if(!V.length)return;const p=plot(box,250,Math.max(0,Math.min(...V)-.05),Math.max(...V)+.05,2),T=d=>+new Date(d),t0=Math.min(...W.flat().map(r=>T(r[0]))),t1=Math.max(T(D.checked),...W.flat().map(r=>T(r[0]))),x=d=>p.L+(p.W-p.L-p.R-6)*(T(d)-t0)/(t1-t0);
   W.forEach((R,i)=>{let d='';R.forEach((r,j)=>{const gap=j&&T(r[0])-T(R[j-1][0])>120*864e5;d+=!j||gap?`M${x(r[0])},${p.y(r[1])}`:`H${x(r[0])}V${p.y(r[1])}`});p.s.append(sv('path',{d,fill:'none',stroke:`var(--k${i})`,'stroke-width':2,'stroke-linejoin':'round'}))});

@@ -45,7 +45,7 @@ N = r'\|?([\d,]+(?:\.\d+)?)\|?'
 def num(x): return x.replace(',', '') if x else ''
 
 BOND = ['auction_date', 'issue_date', 'maturity_date', 'bond', 'tenor_y', 'reopen', 'offer_twd100m', 'issued_twd100m', 'coupon_pct', 'comp_offer_twd100m', 'bid_twd100m',
-        'award_twd100m', 'cover', 'low_pct', 'high_pct', 'avg_pct', 'bank_pct', 'sec_pct', 'bill_pct', 'ins_pct', 'url']
+        'award_twd100m', 'cover', 'low_pct', 'high_pct', 'avg_pct', 'bank_pct', 'sec_pct', 'bill_pct', 'ins_pct', 'url', 'date_note']
 def bond(s, url=''):
     t = text(s); f = t.replace('|', ''); r = dict.fromkeys(BOND, ''); r['url'] = BASE + url
     def g(p, src=f):

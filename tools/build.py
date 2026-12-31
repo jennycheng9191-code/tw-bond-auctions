@@ -17,7 +17,7 @@ def ncd_at(ncd, tenor, day):
 def build():
     A, ncd = load('auctions'), load('ncd'); out = []
     for r in A:
-        d = {k: r[k] for k in ('auction_date', 'issue_date', 'maturity_date', 'bond', 'url')}
+        d = {k: r[k] for k in ('auction_date', 'issue_date', 'maturity_date', 'bond', 'url', 'date_note')}
         d.update(t=int(r['tenor_y']), re=int(r['reopen']), offer=f(r['offer_twd100m']), comp=f(r['comp_offer_twd100m']), award=f(r['award_twd100m']), coupon=f(r['coupon_pct']),
                  cover=f(r['cover']), low=f(r['low_pct']), high=f(r['high_pct']), avg=f(r['avg_pct']), mix=[f(r[k]) for k in ('bank_pct', 'sec_pct', 'bill_pct', 'ins_pct')])
         for k, te in (('s1', '364天'), ('s2', '2年')):
