@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>台灣公債標售與 NCD 利差</title>
+<meta name="description" content="台灣公債每次標售的得標利率、投標倍數、得標比重，以及和央行定期存單（NCD）的利差，每日更新。">
+<style>
+:root{color-scheme:dark;--bg:#0E1116;--card:#171B22;--line:#2A303A;--grid:#262C36;--text:#E8EAED;--text2:#A3ACB8;--hover:#1F2530;
+--k0:#338ced;--k1:#e76624;--k2:#00a888;--k3:#d28e05;--accent:#338ced;--good:#ec6a6a;--bad:#3fb765}
+@media(prefers-color-scheme:light){:root{color-scheme:light;--bg:#F5F6F8;--card:#fff;--line:#DDE1E7;--grid:#E9ECF0;--text:#191919;--text2:#5B6470;--hover:#F0F3F7;
+--k0:#257de0;--k1:#f47230;--k2:#00b894;--k3:#f2a600;--accent:#257de0;--good:#c62f30;--bad:#0b7a2a}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 system-ui,"Noto Sans TC","Microsoft JhengHei",sans-serif}
+main{max-width:1080px;margin:0 auto;padding:24px 16px 64px}h1{font-size:24px;margin:0}h2{font-size:17px;margin:0 0 4px}
+.sub{color:var(--text2);font-size:13px}.warn{border:1px solid var(--k3);border-radius:8px;padding:8px 12px;margin:12px 0}
+.bar{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin:18px 0}.grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+button{font:inherit;font-size:14px;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer}
+button:hover{background:var(--hover)}button[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}.lg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--text2);margin-top:6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin:0 0 16px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:12px 0 0}.tiles b{display:block;font-size:25px;line-height:1.3;font-weight:600}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}.two .card{margin:0 0 16px;min-width:0}.up{color:var(--good)}.dn{color:var(--bad)}
+svg{display:block;width:100%}svg text{fill:var(--text2);font-size:12px}svg text.v{fill:var(--text);font-weight:600}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--text2);font-weight:500;font-size:13px}th.l,td.l{text-align:left}
+.list{max-height:520px;overflow:auto}.list th{position:sticky;top:0;background:var(--card)}a{color:var(--accent)}
+#tip{position:fixed;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:13px;box-shadow:0 6px 20px #0006;display:none;z-index:9}
+#tip div{display:flex;gap:8px}#tip b{margin-left:auto;padding-left:14px}details summary{cursor:pointer;color:var(--text2)}li{margin:4px 0}
+@media(max-width:760px){.tiles{grid-template-columns:1fr 1fr}.tiles b{font-size:21px}.two{grid-template-columns:minmax(0,1fr);gap:0}}
+</style>
+</head>
+<body><main>
+<h1>台灣公債標售與 NCD 利差</h1><div class="sub" id="asof"></div><div id="stale"></div>
+<section class="card" style="margin-top:16px"><h2>下一場標售</h2><div id="next"></div></section>
+<div class="bar"><div class="grp" id="tenor" role="group" aria-label="年期"></div><div class="grp" id="span" role="group" aria-label="期間"></div></div>
+<section class="card" id="last"></section>
+<section class="card"><h2>得標利率</h2><div class="sub">單位：%。直線是最低到最高得標利率，圓點是加權平均</div><div id="c1"></div></section>
+<div class="two">
+<section class="card"><h2>投標倍數</h2><div class="sub">投標總額 ÷ 公告發行額。空心柱是沒有標滿</div><div id="c2"></div></section>
+<section class="card"><h2>和 NCD 的利差</h2><div class="sub" id="s3"></div><div id="c3"></div></section></div>
+<section class="card"><h2>誰買走了</h2><div class="sub">得標比重 %，不含郵局代售</div><div class="lg" id="lg"></div><div id="c4"></div></section>
+<section class="card"><h2>每次標售</h2><div class="sub" id="tsub"></div><div class="scroll list" tabindex="0" id="tab"></div></section>
+<section class="card"><h2>NCD 得標利率</h2><div class="sub">單位：%，加權平均，依發行日。沒有標售的期間斷開</div><div class="lg"><span><i class="sw" style="background:var(--k0)"></i>364 天期</span><span><i class="sw" style="background:var(--k1)"></i>2 年期</span></div><div id="c5"></div><details><summary>看表格（最近 24 次）</summary><div class="scroll" id="ntab"></div></details></section>
+<details class="card"><summary>算法與注意事項</summary><ul>
+<li>資料出處：中央銀行新聞稿、定期存單標售利率表與電子公布欄，依<a href="https://data.gov.tw/license">政府資料開放授權條款第 1 版</a>使用。</li>
+<li>NCD 利差（bp）＝公債最高得標利率 − 標售日當天或之前最近一次 NCD 加權平均得標利率。</li>
+<li>NCD 有開標日就用開標日配對；查不到開標日的用發行日。前後超過 100 天沒有 NCD 標售就不算。</li>
+<li>顏色：<span class="up">紅色</span>代表需求比較強、利多債券；<span class="dn">綠色</span>代表需求比較弱、利空債券。</li>
+<li>和前次比，是和前一次同年期的標售比，新發行與增額都算。</li>
+<li>利差與比較為自行計算，非官方數字。僅供參考，不是投資建議。</li></ul></details>
+</main><div id="tip" role="status"></div>
+<script>
+const D=/*DATA*/null;
+const $=i=>document.getElementById(i),NS='http://www.w3.org/2000/svg',MIX=['銀行','證券','票券','保險'];
+const el=(t,a={},...c)=>{const e=document.createElement(t);for(const k in a)k==='on'?Object.entries(a.on).forEach(([n,f])=>e.addEventListener(n,f)):e.setAttribute(k,a[k]);e.append(...c);return e};
+const sv=(t,a={},s)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(s!=null)e.textContent=s;return e};
+const fx=(x,n)=>x==null?'–':x.toLocaleString('en-US',{minimumFractionDigits:n,maximumFractionDigits:n}),sg=(x,n)=>(x>0?'+':x<0?'−':'')+fx(Math.abs(x),n);
+const mean=a=>a.reduce((x,y)=>x+y,0)/a.length,short=a=>a.award<a.comp-.01,nm=a=>`${a.bond}${a.re?'（增額）':''}`;
+const TEN=[...new Set(D.auctions.map(a=>a.t))].sort((a,b)=>a-b),last=D.auctions.at(-1),first=D.auctions[0].auction_date;
+const S={t:last.t,y:5};
+function press(box,items,cur,cb){box.replaceChildren(...items.map(([v,l])=>el('button',{type:'button','aria-pressed':cur===v,on:{click:()=>{cb(v);draw()}}},l)))}
+function tip(ev,rows){const t=$('tip');t.replaceChildren(...rows.map(([a,b])=>el('div',{},a,...(b==null?[]:[el('b',{},b)]))));t.style.display='block';const r=ev.type==='focus'?ev.target.getBoundingClientRect():null,x=r?r.right:ev.clientX,y=r?r.top:ev.clientY;
+  t.style.left=Math.max(8,Math.min(x+14,innerWidth-t.offsetWidth-8))+'px';t.style.top=Math.max(8,Math.min(y+14,innerHeight-t.offsetHeight-8))+'px'}
+const hide=()=>$('tip').style.display='none';
+function ticks(lo,hi){const p=10**Math.floor(Math.log10((hi-lo)/4||1));let st=10*p;for(const k of[1,2,2.5,5,10])if((hi-lo)/(k*p)<=5){st=k*p;break}const a=[];for(let v=Math.floor(lo/st+1e-9)*st;v<hi+st-1e-9;v+=st)a.push(+v.toFixed(6));return a}
+function plot(box,H,lo,hi,dec){const W=Math.max(280,box.clientWidth),L=48,R=10,T=20,B=28,tk=ticks(lo,hi),a=tk[0],b=tk.at(-1),y=v=>T+(H-T-B)*(1-(v-a)/(b-a)),s=sv('svg',{viewBox:`0 0 ${W} ${H}`,height:H,role:'group'});
+  for(const v of tk)s.append(sv('line',{x1:L,x2:W-R,y1:y(v),y2:y(v),stroke:v===0&&a<0?'var(--text2)':'var(--grid)'}),sv('text',{x:L-8,y:y(v)+4,'text-anchor':'end'},fx(v,dec)));box.replaceChildren(s);return{s,W,L,R,T,B,H,y}}
+function bars(box,A,H,lo,hi,dec,mark,rows){ // 每次標售一格
+  if(!A.length){box.replaceChildren(el('p',{class:'sub'},'這段期間沒有資料'));return}
+  const p=plot(box,H,lo,hi,dec),bw=(p.W-p.L-p.R)/A.length,w=Math.min(24,bw*.66),ev=Math.ceil(A.length*50/(p.W-p.L-p.R));
+  A.forEach((a,i)=>{const x=p.L+bw*i,g=sv('g',{tabindex:0,role:'img','aria-label':`${a.auction_date} ${nm(a)}`});g.append(sv('rect',{x,y:p.T,width:bw,height:H-p.T-p.B,fill:'transparent'}));mark(g,a,x+bw/2,w,p.y,i);
+    if((A.length-1-i)%ev===0)p.s.append(sv('text',{x:Math.min(x+bw/2,p.W-17),y:H-8,'text-anchor':'middle'},a.auction_date.slice(2,7).replace('-','/')));
+    for(const e of['pointermove','focus'])g.addEventListener(e,v=>tip(v,[[`${a.auction_date}　${a.t} 年 ${nm(a)}`],...rows(a)]));for(const e of['pointerleave','blur'])g.addEventListener(e,hide);p.s.append(g)})}
+const col=(x,w,y1,y0,fill)=>{const up=y1<=y0,h=Math.max(1,Math.abs(y0-y1)),r=Math.min(4,h,w/2),s=up?1:-1,b=y0,t=y0-s*h;return sv('path',{d:`M${x-w/2},${b}V${t+s*r}Q${x-w/2},${t} ${x-w/2+r},${t}H${x+w/2-r}Q${x+w/2},${t} ${x+w/2},${t+s*r}V${b}Z`,...fill})};
+const F={fill:'var(--k0)'},HOL={fill:'transparent',stroke:'var(--k0)','stroke-width':1.5};
+const cls=(d,good)=>Math.abs(d)<1e-9?'':d>0===good?'up':'dn';
+function draw(){
+  press($('tenor'),TEN.map(t=>[t,`${t} 年`]),S.t,v=>S.t=v);press($('span'),[[3,'近 3 年'],[5,'近 5 年'],[99,'全部']],S.y,v=>S.y=v);
+  const from=S.y===99?'0':`${+D.checked.slice(0,4)-S.y}${D.checked.slice(4)}`,all=D.auctions.filter(a=>a.t===S.t),A=all.filter(a=>a.auction_date>=from),z=all.at(-1),q=all.at(-2),k=S.t===2?'s2':'s1',kn=S.t===2?'2 年期':'364 天期';
+  const pv=(d,n,u,good)=>q&&d!=null?el('span',{class:cls(+d.toFixed(n),good)},`比前次 ${sg(d,n)}${u}`):'';
+  const tile=(a,b,...c)=>el('div',{},el('div',{class:'sub'},a),el('b',{},b),el('div',{class:'sub'},...c));
+  const top=z.mix[0]==null?null:z.mix.indexOf(Math.max(...z.mix)),pool=all.slice(-9,-1);
+  $('last').replaceChildren(el('h2',{},`最近一次 ${S.t} 年期：${nm(z)}`),el('div',{class:'sub'},`${z.auction_date} 標售，${fx(z.offer,0)} 億元`,short(z)?`。沒有標滿，競標只標出 ${fx(z.award,1)} 億`:'',q?`。前次是 ${q.auction_date}`:'','　',el('a',{href:z.url},'央行新聞稿')),
+    el('div',{class:'tiles'},tile('最高得標利率',fx(z.high,3)+'%',pv((z.high-(q?.high??0))*100,1,' bp',false)),tile('投標倍數',fx(z.cover,2)+' 倍',pv(z.cover-(q?.cover??0),2,'',true),pool.length>=4?`　前 ${pool.length} 次平均 ${fx(mean(pool.map(a=>a.cover)),2)}`:''),
+    tile(`和 ${kn} NCD 利差`,z[k]?fx(z[k][0],1)+' bp':'–',z[k]&&q?.[k]?`比前次 ${sg(z[k][0]-q[k][0],1)} bp`:''),tile('買最多的',top==null?'–':`${MIX.filter((_,i)=>z.mix[i]===z.mix[top]).join('、')} ${fx(z.mix[top],1)}%`,top==null?'新聞稿未提供':q?.mix[top]!=null?'前次 '+MIX.map((m,i)=>[m,q.mix[i]]).filter((_,i)=>z.mix[i]===z.mix[top]).map(([m,v])=>`${m} ${fx(v,1)}%`).join('、'):'')));
+  const lows=A.map(a=>a.low??a.avg),hs=A.map(a=>a.high),pad=A.length?Math.max(.05,(Math.max(...hs)-Math.min(...lows))*.08):0;
+  bars($('c1'),A,280,Math.max(0,Math.min(...lows)-pad),Math.max(...hs)+pad,2,(g,a,x,w,y,i)=>{g.append(sv('line',{x1:x,x2:x,y1:y(a.low??a.avg),y2:y(a.high),stroke:'var(--k0)','stroke-width':Math.min(6,w*.4),'stroke-linecap':'round',opacity:.45}),sv('circle',{cx:x,cy:y(a.avg),r:5,fill:'var(--k0)',stroke:'var(--card)','stroke-width':2}));if(i===A.length-1)g.append(sv('text',{class:'v',x:Math.min(x,$('c1').clientWidth-24),y:y(a.high)-8,'text-anchor':'middle'},fx(a.high,3)))},
+    a=>[['最高',fx(a.high,3)+'%'],['加權平均',fx(a.avg,3)+'%'],['最低',fx(a.low,3)+'%'],['票面',fx(a.coupon,3)+'%']]);
+  bars($('c2'),A,230,0,Math.max(...A.map(a=>a.cover)),1,(g,a,x,w,y,i)=>{g.append(col(x,w,y(a.cover),y(0),short(a)?HOL:F));},
+    a=>[['投標倍數',fx(a.cover,2)],['公告發行',fx(a.offer,0)+' 億'],['競標得標',fx(a.award,1)+' 億'],...(short(a)?[['沒有標滿']]:[])]);
+  const A3=A.filter(a=>a[k]),v3=A3.map(a=>a[k][0]);$('s3').textContent=`單位：bp。最高得標利率減 ${kn} NCD 利率`;
+  bars($('c3'),A3,230,Math.min(0,...v3),Math.max(0,...v3),0,(g,a,x,w,y,i)=>{const v=a[k][0];g.append(col(x,w,y(v),y(0),F));},
+    a=>[['利差',fx(a[k][0],1)+' bp'],['最高得標利率',fx(a.high,3)+'%'],[`NCD（${a[k][1]}）`,fx(a[k][2],3)+'%']]);
+  $('lg').replaceChildren(...MIX.map((m,i)=>el('span',{},el('i',{class:'sw',style:`background:var(--k${i})`}),m)));
+  bars($('c4'),A.filter(a=>a.mix[0]!=null),250,0,100,0,(g,a,x,w,y)=>{let b=0;a.mix.forEach((v,i)=>{if(v>0){const t=y(b+v),h=Math.max(.8,y(b)-t-(b?2:0));g.append(sv('rect',{x:x-w/2,y:t,width:w,height:h,fill:`var(--k${i})`}));b+=v}})},a=>a.mix.map((v,i)=>[MIX[i],fx(v,2)+'%']));
+  $('tsub').textContent=`${S.t} 年期 ${A.length} 次。點日期看央行新聞稿`;
+  const H=['標售日','債券','發行 億','最高 %','平均 %','最低 %','倍數','364天利差 bp','2年利差 bp',...MIX.map(m=>m+' %'),'註記'];
+  $('tab').replaceChildren(el('table',{},el('thead',{},el('tr',{},...H.map((h,i)=>el('th',i<2||i===H.length-1?{class:'l'}:{},h)))),el('tbody',{},...[...A].reverse().map(a=>el('tr',{},el('td',{class:'l'},el('a',{href:a.url},a.auction_date)),el('td',{class:'l'},nm(a)),...[fx(a.offer,0),fx(a.high,3),fx(a.avg,3),fx(a.low,3),fx(a.cover,2),fx(a.s1?.[0],1),fx(a.s2?.[0],1),...a.mix.map(v=>fx(v,2))].map(x=>el('td',{},x)),el('td',{class:'l'},short(a)?`沒標滿，得標 ${fx(a.award,1)} 億`:''))))));
+  ncd(from)}
+function ncd(from){const box=$('c5'),W=['364天','2年'].map(k=>D.ncd[k].filter(r=>r[0]>=from)),V=W.flat().map(r=>r[1]);if(!V.length)return;const p=plot(box,250,Math.max(0,Math.min(...V)-.05),Math.max(...V)+.05,2),T=d=>+new Date(d),t0=Math.min(...W.flat().map(r=>T(r[0]))),t1=Math.max(T(D.checked),...W.flat().map(r=>T(r[0]))),x=d=>p.L+(p.W-p.L-p.R-6)*(T(d)-t0)/(t1-t0);
+  W.forEach((R,i)=>{let d='';R.forEach((r,j)=>{const gap=j&&T(r[0])-T(R[j-1][0])>120*864e5;d+=!j||gap?`M${x(r[0])},${p.y(r[1])}`:`H${x(r[0])}V${p.y(r[1])}`});p.s.append(sv('path',{d,fill:'none',stroke:`var(--k${i})`,'stroke-width':2,'stroke-linejoin':'round'}))});
+  const y0=new Date(t0).getFullYear(),y1=new Date(t1).getFullYear(),ev=Math.ceil((y1-y0)*46/(p.W-p.L-p.R));for(let y=y0+1;y<=y1;y+=ev)p.s.append(sv('text',{x:x(`${y}-01-01`),y:p.H-8,'text-anchor':'middle'},y));
+  const ln=sv('line',{y1:p.T,y2:p.H-p.B,stroke:'var(--text2)',visibility:'hidden'}),hit=sv('rect',{x:p.L,y:p.T,width:p.W-p.L-p.R,height:p.H-p.T-p.B,fill:'transparent'});p.s.append(ln,hit);
+  hit.addEventListener('pointermove',e=>{const px=(e.clientX-box.getBoundingClientRect().left)*p.W/box.clientWidth,at=t0+(px-p.L)/(p.W-p.L-p.R-6)*(t1-t0);ln.setAttribute('x1',px);ln.setAttribute('x2',px);ln.setAttribute('visibility','visible');tip(e,W.map((R,i)=>{const r=R.filter(r=>T(r[0])<=at).at(-1);return[['364 天期','2 年期'][i]+(r?`（${r[0]}）`:''),r&&at-T(r[0])<=120*864e5?fx(r[1],3)+'%':'–']}))});
+  hit.addEventListener('pointerleave',()=>{hide();ln.setAttribute('visibility','hidden')})}
+$('ntab').append(el('table',{},el('thead',{},el('tr',{},el('th',{class:'l'},'發行日'),el('th',{class:'l'},'天期'),el('th',{},'加權平均 %'))),el('tbody',{},...['364天','2年'].flatMap(k=>D.ncd[k].map(r=>[r[0],k,r[1]])).sort((a,b)=>a[0]<b[0]?1:-1).slice(0,24).map(r=>el('tr',{},el('td',{class:'l'},r[0]),el('td',{class:'l'},r[1]),el('td',{},fx(r[2],3)))))));
+const today=new Date(Date.now()+288e5).toISOString().slice(0,10),up=D.upcoming.filter(u=>u.auction_date>=today);
+$('next').append(...(up.length?up.map(u=>{const p=D.auctions.filter(a=>a.t===+u.tenor_y).at(-1),n=Math.round((new Date(u.auction_date)-new Date(today))/864e5);return el('div',{},el('b',{},`${u.auction_date}（${n?n+' 天後':'今天'}）${u.tenor_y} 年期 ${u.bond}${u.reopen==='1'?'（增額）':''}，${fx(+u.offer_twd100m,0)} 億元`),el('div',{class:'sub'},p?`上次同年期 ${p.auction_date}：最高 ${fx(p.high,3)}%，投標 ${fx(p.cover,2)} 倍　`:'',el('a',{href:u.url},'央行公告')))}):[el('div',{class:'sub'},'央行目前沒有公告下一場。通常在標售前約一到兩週公告。')]));
+$('asof').textContent=`更新到 ${D.checked}　來源：中央銀行　標售資料自 ${first} 起`;
+const age=Math.floor((Date.now()-new Date(D.checked+'T00:00:00+08:00'))/864e5);if(age>4)$('stale').append(el('div',{class:'warn'},`⚠ 已經 ${age} 天沒有成功更新。`));
+draw();let rw=innerWidth;addEventListener('resize',()=>{if(innerWidth!==rw){rw=innerWidth;draw()}});
+</script></body></html>
