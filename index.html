@@ -432,7 +432,7 @@ const $=i=>document.getElementById(i),NS='http://www.w3.org/2000/svg',MIX=['銀�
 const el=(t,a={},...c)=>{const e=document.createElement(t);for(const k in a)k==='on'?Object.entries(a.on).forEach(([n,f])=>e.addEventListener(n,f)):e.setAttribute(k,a[k]);e.append(...c);return e};
 const sv=(t,a={},s)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(s!=null)e.textContent=s;return e};
 const fx=(x,n)=>x==null?'–':x.toLocaleString('en-US',{minimumFractionDigits:n,maximumFractionDigits:n}),sg=(x,n)=>(x>0?'+':x<0?'−':'')+fx(Math.abs(x),n);
-const mean=a=>a.reduce((x,y)=>x+y,0)/a.length,short=a=>a.award<a.comp-.01,nm=a=>`${a.bond}${a.re?'（增額）':''}`;
+const med=a=>{const s=[...a].sort((x,y)=>x-y),h=s.length>>1;return s.length%2?s[h]:(s[h-1]+s[h])/2},short=a=>a.award<a.comp-.01,nm=a=>`${a.bond}${a.re?'（增額）':''}`;
 const TEN=[...new Set(D.auctions.map(a=>a.t))].sort((a,b)=>a-b),last=D.auctions.at(-1),first=D.auctions[0].auction_date;
 const S={t:last.t,y:5};
 function press(box,items,cur,cb){box.replaceChildren(...items.map(([v,l])=>el('button',{type:'button','aria-pressed':cur===v,on:{click:()=>{cb(v);draw()}}},l)))}
@@ -464,7 +464,7 @@ function draw(){
   const tile=(a,b,...c)=>el('div',{},el('div',{class:'sub'},a),el('b',{},b),el('div',{class:'sub'},...c));
   const top=z.mix[0]==null?null:z.mix.indexOf(Math.max(...z.mix)),pool=all.slice(-9,-1);
   $('last').replaceChildren(el('h2',{},`最近一次 ${S.t} 年期：${nm(z)}`),el('div',{class:'sub'},`${z.auction_date} 標售，${fx(z.offer,0)} 億元`,short(z)?`。沒有標滿，競標只標出 ${fx(z.award,1)} 億`:'',q?`。前次是 ${q.auction_date}`:'','　',el('a',{href:z.url},'央行新聞稿')),
-    el('div',{class:'tiles'},tile('最高得標利率',fx(z.high,3)+'%',pv((z.high-(q?.high??0))*100,1,' bp',false)),tile('投標倍數',fx(z.cover,2)+' 倍',pv(z.cover-(q?.cover??0),2,'',true),pool.length>=4?`　前 ${pool.length} 次平均 ${fx(mean(pool.map(a=>a.cover)),2)}`:''),
+    el('div',{class:'tiles'},tile('最高得標利率',fx(z.high,3)+'%',pv((z.high-(q?.high??0))*100,1,' bp',false)),tile('投標倍數',fx(z.cover,2)+' 倍',pv(z.cover-(q?.cover??0),2,'',true),pool.length>=4?`　前 ${pool.length} 次中位數 ${fx(med(pool.map(a=>a.cover)),2)}`:''),
     tile(`和 ${kn} NCD 利差`,z[k]?fx(z[k][0],1)+' bp':'–',z[k]&&q?.[k]?`比前次 ${sg(z[k][0]-q[k][0],1)} bp`:''),tile('買最多的',top==null?'–':`${MIX.filter((_,i)=>z.mix[i]===z.mix[top]).join('、')} ${fx(z.mix[top],1)}%`,top==null?'新聞稿未提供':q?.mix[top]!=null?'前次 '+MIX.map((m,i)=>[m,q.mix[i]]).filter((_,i)=>z.mix[i]===z.mix[top]).map(([m,v])=>`${m} ${fx(v,1)}%`).join('、'):'')));
   $('lg').replaceChildren(...MIX.map((m,i)=>el('span',{},el('i',{class:'sw',style:`background:var(--k${i})`}),m)));$('s3').textContent=`單位：bp。最高得標利率減 ${kn} NCD 利率`;BAND=[];
   if(!A.length)for(const c of['c1','c4','c3'])$(c).replaceChildren(el('p',{class:'sub'},'這段期間沒有資料'));else{
